@@ -1,0 +1,17 @@
+services:
+  mini-mall:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/dev.db
+      - JWT_SECRET=change-this-to-a-random-secret-in-production
+    volumes:
+      - mini-mall-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  mini-mall-data:
