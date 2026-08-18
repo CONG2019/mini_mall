@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUser } from "@/lib/auth"
-
-// 会员折扣计算：累计消费门槛
-function calcDiscount(totalSpent: number): number {
-  if (totalSpent >= 800000) return 0.9
-  if (totalSpent >= 80000) return 0.95
-  if (totalSpent >= 8000) return 0.98
-  return 1.0
-}
+import { calcDiscount } from "@/lib/member"
 
 // POST /api/orders - 从购物车创建订单
 export async function POST(request: NextRequest) {
@@ -41,10 +34,13 @@ export async function POST(request: NextRequest) {
     }
 
     // 计算小计
-    const subtotal = cartItems.reduce(
-      (sum, item) => sum + item.product.price * item.quantity,
-      0,
-    )
+    const subtotal =
+      Math.round(
+        cartItems.reduce(
+          (sum, item) => sum + item.product.price * item.quantity,
+          0,
+        ) * 100,
+      ) / 100
 
     // 事务：库存校验 + 创建订单 + 扣减库存 + 更新会员 + 清空购物车
     const order = await prisma.$transaction(async (tx) => {

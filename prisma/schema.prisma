@@ -67,7 +67,7 @@ model Order {
   subtotal  Float       // 折扣前原价
   discount  Float       @default(1.00) // 下单时应用的折扣率
   total     Float       // 折后实付价
-  status    String      @default("pending") // pending | paid | shipped | delivered | cancelled
+  status    String      @default("pending") // pending | paid | shipped | completed | cancelled
   address   String
   phone     String
   paidAt    DateTime?

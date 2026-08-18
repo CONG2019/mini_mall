@@ -30,6 +30,7 @@ export function CartContent() {
   const [phone, setPhone] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [checkoutError, setCheckoutError] = useState("")
+  const [fetchError, setFetchError] = useState("")
 
   async function handleCheckout() {
     setCheckoutError("")
@@ -81,7 +82,7 @@ export function CartContent() {
       const data = await res.json()
       setItems(data.cartItems || [])
     } catch {
-      // 静默处理
+      setFetchError("加载购物车失败，请刷新页面重试")
     } finally {
       setLoading(false)
     }
@@ -150,7 +151,31 @@ export function CartContent() {
   if (items.length === 0) {
     return (
       <div className="text-center py-20">
-        <p className="text-gray-500 text-lg mb-4">购物车是空的</p>
+        {fetchError ? (
+          <div className="space-y-4">
+            <p className="text-red-500 text-lg">{fetchError}</p>
+            <button
+              onClick={() => {
+                setFetchError("")
+                setLoading(true)
+                fetchCart()
+              }}
+              className="px-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+            >
+              重试
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className="text-gray-500 text-lg mb-4">购物车是空的</p>
+            <Link
+              href="/"
+              className="inline-block px-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+            >
+              去逛逛
+            </Link>
+          </>
+        )}
         <Link
           href="/"
           className="inline-block px-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"

@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUser } from "@/lib/auth"
-
-// 会员折扣计算
-function calcDiscount(totalSpent: number): number {
-  if (totalSpent >= 800000) return 0.9
-  if (totalSpent >= 80000) return 0.95
-  if (totalSpent >= 8000) return 0.98
-  return 1.0
-}
+import { calcDiscount } from "@/lib/member"
 
 // GET /api/orders/[id] - 订单详情
 export async function GET(
