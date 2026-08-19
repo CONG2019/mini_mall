@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useTransition } from "react"
+import { toast } from "sonner"
 
 interface Product {
   id: string
@@ -84,7 +85,7 @@ export function ProductTable({
       router.refresh()
     } else {
       const data = await res.json()
-      alert(data.error || "删除失败")
+      toast.error(data.error || "删除失败")
     }
   }
 

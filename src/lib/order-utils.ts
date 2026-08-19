@@ -6,6 +6,20 @@ export const STATUS_MAP: Record<string, { label: string; color: string }> = {
   cancelled: { label: "已取消", color: "bg-gray-100 text-gray-500" },
 }
 
+/** 订单状态合法流转表：当前状态 → 可流转到的目标状态 */
+export const VALID_TRANSITIONS: Record<string, string[]> = {
+  pending: ["paid", "cancelled"],
+  paid: ["shipped", "cancelled"],
+  shipped: ["completed", "cancelled"],
+  completed: [],
+  cancelled: [],
+}
+
+/** 获取状态的中文标签 */
+export function getStatusLabel(status: string): string {
+  return STATUS_MAP[status]?.label || status
+}
+
 export function formatTime(date: Date | string): string {
   return new Date(date).toLocaleString("zh-CN", {
     year: "numeric",

@@ -2,15 +2,8 @@
 
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { STATUS_MAP } from "@/lib/order-utils"
-
-const VALID_TRANSITIONS: Record<string, string[]> = {
-  pending: ["paid", "cancelled"],
-  paid: ["shipped", "cancelled"],
-  shipped: ["completed", "cancelled"],
-  completed: [],
-  cancelled: [],
-}
+import { toast } from "sonner"
+import { STATUS_MAP, VALID_TRANSITIONS } from "@/lib/order-utils"
 
 export function OrderStatusActions({
   orderId,
@@ -50,10 +43,10 @@ export function OrderStatusActions({
         router.refresh()
       } else {
         const data = await res.json()
-        alert(data.error || "状态更新失败")
+        toast.error(data.error || "状态更新失败")
       }
     } catch {
-      alert("网络错误，请重试")
+      toast.error("网络错误，请重试")
     } finally {
       setLoading(false)
     }

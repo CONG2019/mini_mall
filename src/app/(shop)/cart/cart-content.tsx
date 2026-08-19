@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { toast } from "sonner"
 
 interface CartItemProduct {
   id: string
@@ -105,7 +106,7 @@ export function CartContent() {
 
       if (!res.ok) {
         const data = await res.json()
-        alert(data.error || "修改失败")
+        toast.error(data.error || "修改失败")
         return
       }
 
@@ -115,7 +116,7 @@ export function CartContent() {
         ),
       )
     } catch {
-      alert("网络错误，请重试")
+      toast.error("网络错误，请重试")
     } finally {
       setUpdating(null)
     }
@@ -130,13 +131,13 @@ export function CartContent() {
       })
 
       if (!res.ok) {
-        alert("删除失败")
+        toast.error("删除失败")
         return
       }
 
       setItems((prev) => prev.filter((item) => item.id !== cartItemId))
     } catch {
-      alert("网络错误，请重试")
+      toast.error("网络错误，请重试")
     } finally {
       setUpdating(null)
     }

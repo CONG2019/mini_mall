@@ -3,7 +3,8 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, useTransition } from "react"
-import { STATUS_MAP } from "@/lib/order-utils"
+import { toast } from "sonner"
+import { STATUS_MAP, VALID_TRANSITIONS } from "@/lib/order-utils"
 
 interface OrderUser {
   id: string
@@ -50,14 +51,6 @@ interface Pagination {
 interface Filters {
   search: string
   status: string
-}
-
-const VALID_TRANSITIONS: Record<string, string[]> = {
-  pending: ["paid", "cancelled"],
-  paid: ["shipped", "cancelled"],
-  shipped: ["completed", "cancelled"],
-  completed: [],
-  cancelled: [],
 }
 
 export function OrderTable({
@@ -118,7 +111,7 @@ export function OrderTable({
         router.refresh()
       } else {
         const data = await res.json()
-        alert(data.error || "状态更新失败")
+        toast.error(data.error || "状态更新失败")
       }
     } finally {
       setUpdatingId(null)

@@ -8,7 +8,7 @@ services:
     environment:
       - NODE_ENV=production
       - DATABASE_URL=file:/app/data/dev.db
-      - JWT_SECRET=change-this-to-a-random-secret-in-production
+      - JWT_SECRET=${JWT_SECRET:?请设置随机 JWT_SECRET}
     volumes:
       - mini-mall-data:/app/data
     restart: unless-stopped

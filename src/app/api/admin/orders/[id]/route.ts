@@ -1,111 +1,77 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { VALID_TRANSITIONS } from "@/lib/order-utils"
 import { requireAdmin } from "../../auth"
-import { calcDiscount } from "@/lib/member"
-
-const validTransitions: Record<string, string[]> = {
-  pending: ["paid", "cancelled"],
-  paid: ["shipped", "cancelled"],
-  shipped: ["completed", "cancelled"],
-  completed: [],
-  cancelled: [],
-}
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const admin = await requireAdmin()
-  if (admin.error) return admin.error
+  try {
+    const admin = await requireAdmin()
+    if (admin.error) return admin.error
 
-  const { id } = await params
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: {
-      user: { select: { id: true, name: true, email: true } },
-      items: {
-        include: { product: { select: { id: true, name: true, image: true, slug: true } } },
+    const { id } = await params
+    const order = await prisma.order.findUnique({
+      where: { id },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        items: {
+          include: { product: { select: { id: true, name: true, image: true } } },
+        },
       },
-    },
-  })
+    })
 
-  if (!order) {
-    return NextResponse.json({ error: "订单不存在" }, { status: 404 })
+    if (!order) {
+      return NextResponse.json({ error: "订单不存在" }, { status: 404 })
+    }
+
+    return NextResponse.json({ data: order })
+  } catch (error) {
+    console.error("GET /api/admin/orders/[id] error:", error)
+    return NextResponse.json({ error: "获取订单详情失败" }, { status: 500 })
   }
-
-  return NextResponse.json({ data: order })
 }
 
-export async function PUT(
+export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const admin = await requireAdmin()
-  if (admin.error) return admin.error
+  try {
+    const admin = await requireAdmin()
+    if (admin.error) return admin.error
 
-  const { id } = await params
-  const body = await request.json()
-  const { status } = body
+    const { id } = await params
+    const { status } = await request.json()
 
-  if (!status) {
-    return NextResponse.json({ error: "请提供订单状态" }, { status: 400 })
-  }
+    const order = await prisma.order.findUnique({ where: { id } })
+    if (!order) {
+      return NextResponse.json({ error: "订单不存在" }, { status: 404 })
+    }
 
-  const order = await prisma.order.findUnique({ where: { id } })
-  if (!order) {
-    return NextResponse.json({ error: "订单不存在" }, { status: 404 })
-  }
+    // 状态机校验
+    const allowed = VALID_TRANSITIONS[order.status] || []
+    if (!allowed.includes(status)) {
+      return NextResponse.json(
+        { error: `订单状态 ${order.status} 不能变更为 ${status}` },
+        { status: 400 }
+      )
+    }
 
-  const allowed = validTransitions[order.status] || []
-  if (!allowed.includes(status)) {
-    return NextResponse.json(
-      { error: `订单状态不能从 "${order.status}" 变更为 "${status}"` },
-      { status: 400 }
-    )
-  }
-
-  const updateData: Record<string, unknown> = { status }
-
-  // 取消订单时恢复库存
-  if (status === "cancelled") {
-    await prisma.$transaction(async (tx) => {
-      // 恢复库存
-      const orderItems = await tx.orderItem.findMany({ where: { orderId: id } })
-      for (const item of orderItems) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        })
-      }
-
-      // 恢复用户累计消费
-      const user = await tx.user.findUnique({ where: { id: order.userId } })
-      const newTotalSpent = Math.max(0, (user?.totalSpent || 0) - order.total)
-      await tx.user.update({
-        where: { id: order.userId },
-        data: {
-          totalSpent: { decrement: order.total },
-          discount: calcDiscount(newTotalSpent),
+    const updated = await prisma.order.update({
+      where: { id },
+      data: { status },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        items: {
+          include: { product: { select: { id: true, name: true, image: true } } },
         },
-      })
-
-      await tx.order.update({ where: { id }, data: updateData })
+      },
     })
-  } else if (status === "paid") {
-    updateData.paidAt = new Date()
-    await prisma.order.update({ where: { id }, data: updateData })
-  } else {
-    await prisma.order.update({ where: { id }, data: updateData })
+
+    return NextResponse.json({ data: updated })
+  } catch (error) {
+    console.error("PATCH /api/admin/orders/[id] error:", error)
+    return NextResponse.json({ error: "更新订单状态失败" }, { status: 500 })
   }
-
-  const updated = await prisma.order.findUnique({
-    where: { id },
-    include: {
-      user: { select: { id: true, name: true, email: true } },
-      items: { include: { product: { select: { name: true } } } },
-    },
-  })
-
-  return NextResponse.json({ data: updated })
 }
-

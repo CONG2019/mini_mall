@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { getCurrentUser } from "@/lib/auth"
 import { calcDiscount } from "@/lib/member"
+import { VALID_TRANSITIONS, getStatusLabel } from "@/lib/order-utils"
 
 // GET /api/orders/[id] - 订单详情
 export async function GET(
@@ -62,15 +63,7 @@ export async function PUT(
     }
 
     // 状态流转校验
-    const validTransitions: Record<string, string[]> = {
-      pending: ["paid", "cancelled"],
-      paid: ["shipped", "cancelled"],
-      shipped: ["completed", "cancelled"],
-      completed: [],
-      cancelled: [],
-    }
-
-    const allowed = validTransitions[order.status] || []
+    const allowed = VALID_TRANSITIONS[order.status] || []
     if (!allowed.includes(action)) {
       return NextResponse.json(
         { error: `不能从"${getStatusLabel(order.status)}"变更为"${getStatusLabel(action)}"` },
@@ -131,15 +124,4 @@ export async function PUT(
     console.error("PUT /api/orders/[id] error:", error)
     return NextResponse.json({ error: "操作失败" }, { status: 500 })
   }
-}
-
-function getStatusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    pending: "待付款",
-    paid: "已支付",
-    shipped: "已发货",
-    completed: "已完成",
-    cancelled: "已取消",
-  }
-  return labels[status] || status
 }

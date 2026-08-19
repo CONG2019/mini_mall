@@ -3,7 +3,10 @@ import bcrypt from "bcryptjs"
 import { cookies } from "next/headers"
 import { prisma } from "./prisma"
 
-const JWT_SECRET = process.env.JWT_SECRET || "mini-mall-secret-key"
+const JWT_SECRET = process.env.JWT_SECRET
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET 环境变量未配置，请在 .env 中设置")
+}
 const SESSION_COOKIE = "session"
 const SESSION_MAX_AGE = 7 * 24 * 60 * 60 // 7 天
 

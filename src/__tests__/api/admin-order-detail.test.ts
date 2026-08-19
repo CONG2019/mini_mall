@@ -11,7 +11,6 @@ vi.mock("next/headers", () => ({
 const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
     order: { findUnique: vi.fn(), update: vi.fn() },
-    $transaction: vi.fn(),
   },
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
@@ -22,7 +21,7 @@ vi.mock("@/lib/auth", () => ({
   }),
 }))
 
-import { GET, PUT } from "@/app/api/admin/orders/[id]/route"
+import { GET, PATCH } from "@/app/api/admin/orders/[id]/route"
 
 function makeParams(id: string) {
   return { params: Promise.resolve({ id }) } as any
@@ -51,17 +50,21 @@ describe("GET /api/admin/orders/[id]", () => {
   })
 })
 
-describe("PUT /api/admin/orders/[id]", () => {
+describe("PATCH /api/admin/orders/[id]", () => {
   beforeEach(() => vi.clearAllMocks())
 
   it("缺少状态参数返回 400", async () => {
+    prismaMock.order.findUnique.mockResolvedValue({
+      id: "o1", status: "pending",
+    })
+
     const req = new Request("http://localhost/api/admin/orders/o1", {
-      method: "PUT",
+      method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({}),
     }) as any
 
-    const res = await PUT(req, makeParams("o1"))
+    const res = await PATCH(req, makeParams("o1"))
     expect(res.status).toBe(400)
   })
 
@@ -71,27 +74,30 @@ describe("PUT /api/admin/orders/[id]", () => {
     })
 
     const req = new Request("http://localhost/api/admin/orders/o1", {
-      method: "PUT",
+      method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ status: "pending" }),
     }) as any
 
-    const res = await PUT(req, makeParams("o1"))
+    const res = await PATCH(req, makeParams("o1"))
     expect(res.status).toBe(400)
   })
 
   it("有效状态流转成功", async () => {
-    prismaMock.order.findUnique
-      .mockResolvedValueOnce({ id: "o1", status: "pending", userId: "u1", total: 100 })
-      .mockResolvedValueOnce({ id: "o1", status: "paid", user: { name: "T" }, items: [] })
+    prismaMock.order.findUnique.mockResolvedValue({
+      id: "o1", status: "pending", userId: "u1", total: 100,
+    })
+    prismaMock.order.update.mockResolvedValue({
+      id: "o1", status: "paid", user: { name: "T" }, items: [],
+    })
 
     const req = new Request("http://localhost/api/admin/orders/o1", {
-      method: "PUT",
+      method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ status: "paid" }),
     }) as any
 
-    const res = await PUT(req, makeParams("o1"))
+    const res = await PATCH(req, makeParams("o1"))
     const json = await res.json()
     expect(json.data.status).toBe("paid")
   })
