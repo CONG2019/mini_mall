@@ -110,3 +110,20 @@ npm test  # 运行所有测试
 ❌ 失败:  2 个
 📊 总计: 14 个
 ```
+
+### 6. 标记文件（关键！）
+
+测试完成后，**必须**根据结果写入或删除标记文件：
+
+**全部通过时** — 写入标记：
+```bash
+mkdir -p .claude/markers
+echo "passed:$(date +%s)" > .claude/markers/test-pass
+```
+
+**有失败时** — 删除标记：
+```bash
+rm -f .claude/markers/test-pass
+```
+
+标记文件格式：`passed:<unix时间戳>`，用于 git commit 前的验证。

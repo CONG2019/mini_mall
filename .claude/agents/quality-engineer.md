@@ -105,6 +105,26 @@ tools: ["Read", "Glob", "Grep", "Bash"]
 总计: 🔴 X | 🟡 X | ⚠️ X | ✅ X
 ```
 
+## 标记文件（关键！）
+
+质量检查完成后，**必须**根据结果写入或删除标记文件：
+
+**无 P0/P1 问题时** — 写入标记：
+```bash
+mkdir -p .claude/markers
+echo "passed:$(date +%s)" > .claude/markers/quality-pass
+```
+
+**有 P0/P1 问题时** — 删除标记：
+```bash
+rm -f .claude/markers/quality-pass
+```
+
+- P0 = 高风险安全问题（硬编码密钥、注入漏洞等）
+- P1 = 中风险问题（缺少 try-catch、权限绕过等）
+
+标记文件格式：`passed:<unix时间戳>`，用于 git commit 前的验证。
+
 ## 红线
 
 - 发现高风险安全问题时，必须在报告顶部醒目提示

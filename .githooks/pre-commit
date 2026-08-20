@@ -1,0 +1,63 @@
+#!/bin/bash
+# Git pre-commit hook — 安全网
+# 当有人直接执行 git commit（绕过 Claude Code）时，检查标记文件
+
+MARKER_DIR=".claude/markers"
+MAX_AGE=600  # 10 分钟
+
+check_marker() {
+  local name="$1"
+  local file="$MARKER_DIR/$name"
+
+  if [ ! -f "$file" ]; then
+    echo ""
+    echo "❌ 提交被拒绝：缺少 $name 标记文件"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    echo "请通过 Claude Code 提交代码："
+    echo "  1. 启动 Claude Code"
+    echo "  2. 说 '帮我提交代码，commit message 是 xxx'"
+    echo "  3. gitcommit-agent 会自动运行测试和质量检查"
+    echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    echo ""
+    return 1
+  fi
+
+  local content=$(cat "$file")
+  local timestamp=$(echo "$content" | cut -d: -f2)
+
+  # 验证格式
+  if [ -z "$timestamp" ] || ! [[ "$timestamp" =~ ^[0-9]+$ ]]; then
+    echo ""
+    echo "❌ 提交被拒绝：$name 标记文件格式错误"
+    rm -f "$file"
+    return 1
+  fi
+
+  local now=$(date +%s)
+  local age=$((now - timestamp))
+
+  if [ $age -gt $MAX_AGE ]; then
+    local minutes=$((age / 60))
+    echo ""
+    echo "❌ 提交被拒绝：$name 标记已过期（${minutes} 分钟前）"
+    echo "请重新运行检查"
+    rm -f "$file"
+    return 1
+  fi
+
+  return 0
+}
+
+# 检查两个标记
+if ! check_marker "test-pass"; then
+  exit 1
+fi
+
+if ! check_marker "quality-pass"; then
+  exit 1
+fi
+
+# 全部通过 — 清理标记文件（一次性使用）
+rm -f "$MARKER_DIR/test-pass" "$MARKER_DIR/quality-pass"
+
+exit 0

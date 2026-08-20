@@ -50,3 +50,8 @@ next-env.d.ts
 .claude/*
 !.claude/skills/
 !.claude/agents/
+!.claude/hooks/
+!.claude/settings.local.json
+
+# 标记文件（运行时产物）
+.claude/markers/

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolCall": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/check-commit-markers.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
